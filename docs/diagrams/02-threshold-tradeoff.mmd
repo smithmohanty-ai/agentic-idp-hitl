@@ -1,0 +1,6 @@
+flowchart TB
+  T[Confidence threshold] -->|lower| L[More documents go straight through<br/>STP 75% at 0.5]
+  T -->|higher| U[More documents go to review<br/>STP 50% at 0.8 and 0.9]
+  L --> C{Escaped errors}
+  U --> C
+  C --> N[Still 1 at every threshold:<br/>a confident wrong total.<br/>Fix with a rule or a better extractor]

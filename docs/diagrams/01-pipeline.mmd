@@ -1,0 +1,9 @@
+flowchart LR
+  D[Document text] --> R[redact.py<br/>SSN, card, email, phone]
+  R --> X[extract.py<br/>4 fields + confidence]
+  X --> V[validate.py<br/>required fields, totals,<br/>no future dates]
+  V --> Q{pipeline.py<br/>any rule failed, or a field<br/>below the threshold?}
+  Q -->|no| A[auto<br/>straight through]
+  Q -->|yes| H[review<br/>with reasons]
+  A --> E[(evals.py<br/>STP, auto precision,<br/>escaped errors)]
+  H --> E
