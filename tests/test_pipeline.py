@@ -67,3 +67,41 @@ def test_lower_threshold_raises_stp():
     low, _ = evaluate(data, threshold=0.5, today=TODAY)
     high, _ = evaluate(data, threshold=0.9, today=TODAY)
     assert low.stp_rate > high.stp_rate
+
+
+# Each business rule on its own: any single failure must force review.
+
+def _doc(**overrides):
+    lines = {
+        "vendor": "From: Acme",
+        "number": "Invoice No: A-1",
+        "date": "Date: 2026-10-01",
+        "total": "Total Due: $5.00",
+    }
+    lines.update(overrides)
+    return "\n".join(v for v in lines.values() if v) + "\n"
+
+
+def test_missing_required_field_forces_review():
+    res = Pipeline(today=TODAY).process(_doc(number=None))
+    assert res.decision.route == "review"
+    assert "missing:invoice_number" in res.issues
+
+
+def test_zero_total_forces_review():
+    res = Pipeline(today=TODAY).process(_doc(total="Total Due: $0.00"))
+    assert res.decision.route == "review"
+    assert "total:non_positive" in res.issues
+
+
+def test_future_invoice_date_forces_review():
+    res = Pipeline(today=TODAY).process(_doc(date="Date: 2027-01-05"))
+    assert res.decision.route == "review"
+    assert "invoice_date:in_future" in res.issues
+
+
+def test_subtotal_without_tax_line_is_checked_against_total():
+    ok = Pipeline(today=TODAY).process(_doc(total="Subtotal: $10.00\nTotal Due: $10.00"))
+    assert ok.issues == [] and ok.decision.route == "auto"
+    bad = Pipeline(today=TODAY).process(_doc(total="Subtotal: $10.00\nTotal Due: $12.00"))
+    assert "total:mismatch(expected 10.00)" in bad.issues

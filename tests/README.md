@@ -1,6 +1,6 @@
 # Tests
 
-`pytest` runs `test_pipeline.py` (8 tests, no network):
+`pytest` runs `test_pipeline.py` (12 tests, no network):
 
 | Test | Checks |
 |---|---|
@@ -12,3 +12,7 @@
 | `test_pii_never_reaches_the_extractor` | The extractor only sees redacted text |
 | `test_eval_report_on_sample_set` | STP 50% and one escaped error on the sample set |
 | `test_lower_threshold_raises_stp` | A lower threshold sends more documents straight through |
+| `test_missing_required_field_forces_review` | An invoice with no invoice number routes `review` with `missing:invoice_number` |
+| `test_zero_total_forces_review` | A $0.00 total routes `review` with `total:non_positive` |
+| `test_future_invoice_date_forces_review` | An invoice dated after today routes `review` with `invoice_date:in_future` |
+| `test_subtotal_without_tax_line_is_checked_against_total` | With no tax line, the total must equal the subtotal |
