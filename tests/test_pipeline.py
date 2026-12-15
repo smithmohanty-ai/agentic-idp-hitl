@@ -1,6 +1,8 @@
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from agentic_idp_hitl import Pipeline, RuleExtractor, redact
 from agentic_idp_hitl.evals import evaluate, load_dataset
 
@@ -105,3 +107,22 @@ def test_subtotal_without_tax_line_is_checked_against_total():
     assert ok.issues == [] and ok.decision.route == "auto"
     bad = Pipeline(today=TODAY).process(_doc(total="Subtotal: $10.00\nTotal Due: $12.00"))
     assert "total:mismatch(expected 10.00)" in bad.issues
+
+
+# A card number must be caught whatever digits sit next to it on the line.
+
+@pytest.mark.parametrize("line, expected", [
+    ("Card 4111 1111 1111 1111 12/28", "Card [CARD] 12/28"),
+    ("Card 4111111111111111 12/28", "Card [CARD] 12/28"),
+    ("Ref 77 4111 1111 1111 1111", "Ref 77 [CARD]"),
+    ("4111111111111111 5555555555554444", "[CARD] [CARD]"),
+    ("Paid 4111-1111-1111-1111 in full", "Paid [CARD] in full"),
+])
+def test_card_is_redacted_next_to_other_digits(line, expected):
+    assert redact(line).text == expected
+
+
+def test_card_match_does_not_start_inside_an_unbroken_digit_run():
+    # The last 16 digits are a valid card number, but the run is one 20-digit reference.
+    line = "PO 99994111111111111111"
+    assert redact(line).text == line

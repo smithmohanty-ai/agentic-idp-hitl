@@ -1,6 +1,6 @@
 # Tests
 
-`pytest` runs `test_pipeline.py` (12 tests, no network):
+`pytest` runs `test_pipeline.py` (no network):
 
 | Test | Checks |
 |---|---|
@@ -16,3 +16,5 @@
 | `test_zero_total_forces_review` | A $0.00 total routes `review` with `total:non_positive` |
 | `test_future_invoice_date_forces_review` | An invoice dated after today routes `review` with `invoice_date:in_future` |
 | `test_subtotal_without_tax_line_is_checked_against_total` | With no tax line, the total must equal the subtotal |
+| `test_card_is_redacted_next_to_other_digits` | A card is still caught when an expiry date, a reference or a second card sits beside it, and the spacing around it is kept |
+| `test_card_match_does_not_start_inside_an_unbroken_digit_run` | A 20-digit reference is kept even if its last 16 digits would pass as a card |
