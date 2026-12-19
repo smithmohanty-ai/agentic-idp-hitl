@@ -126,3 +126,39 @@ def test_card_match_does_not_start_inside_an_unbroken_digit_run():
     # The last 16 digits are a valid card number, but the run is one 20-digit reference.
     line = "PO 99994111111111111111"
     assert redact(line).text == line
+
+
+# Evals edge case and the command line.
+
+def test_auto_precision_is_none_when_nothing_routes_auto():
+    # A threshold above 1.0 sends every document to review, so there is no
+    # auto precision to report and nothing can escape.
+    report, _ = evaluate(load_dataset(DATA), threshold=1.01, today=TODAY)
+    assert report.stp_rate == 0.0
+    assert report.auto_precision is None
+    assert report.escaped_errors == 0
+
+
+def test_cli_run_reads_stdin_and_reports_redactions(monkeypatch, capsys):
+    import io
+    import json
+
+    from agentic_idp_hitl.cli import main
+
+    text = "From: Acme\nInvoice No: A-1\nDate: 2020-01-01\nSSN 123-45-6789\nTotal Due: $5.00\n"
+    monkeypatch.setattr("sys.stdin", io.StringIO(text))
+    assert main(["run", "-"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["route"] == "auto", out["reasons"]
+    assert out["redactions"] == {"SSN": 1}
+    assert out["fields"]["total"]["value"] == "5.00"
+
+
+def test_cli_eval_sweep_prints_one_row_per_threshold(capsys):
+    from agentic_idp_hitl.cli import main
+
+    assert main(["eval", str(DATA), "--today", TODAY.isoformat(), "--sweep"]) == 0
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert lines[0].startswith("| threshold | STP rate")
+    rows = lines[2:]
+    assert [r.split("|")[1].strip() for r in rows] == ["0.50", "0.60", "0.70", "0.80", "0.90"]
