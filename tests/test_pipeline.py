@@ -162,3 +162,37 @@ def test_cli_eval_sweep_prints_one_row_per_threshold(capsys):
     assert lines[0].startswith("| threshold | STP rate")
     rows = lines[2:]
     assert [r.split("|")[1].strip() for r in rows] == ["0.50", "0.60", "0.70", "0.80", "0.90"]
+
+
+def test_unlabelled_fields_fall_back_with_lower_confidence():
+    text = (
+        "Northwind Paper Co\n"
+        "Ref INV-4821 issued 03/15/2026\n"
+        "Paper $40.00\n"
+        "Toner $125.50\n"
+    )
+    fields = RuleExtractor().extract(text)
+    assert fields["invoice_number"].value == "INV-4821" and fields["invoice_number"].confidence == 0.6
+    assert fields["invoice_date"].value == "2026-03-15" and fields["invoice_date"].confidence == 0.6
+    assert fields["vendor"].value == "Northwind Paper Co" and fields["vendor"].confidence == 0.5
+    # With no total label, the largest dollar amount is a guess, not a read.
+    assert fields["total"].value == "125.50" and fields["total"].confidence == 0.5
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("2026-11-03", "2026-11-03"),
+    ("11/03/2026", "2026-11-03"),
+    ("3 November 2026", "2026-11-03"),
+    ("November 3, 2026", "2026-11-03"),
+    ("3 Nov 2026", "2026-11-03"),
+    ("Nov 3, 2026", "2026-11-03"),
+])
+def test_labelled_date_formats_normalise_to_iso(raw, expected):
+    field = RuleExtractor().extract(f"Invoice Date: {raw}\n")["invoice_date"]
+    assert field.value == expected and field.confidence == 0.9
+
+
+def test_header_line_is_never_taken_as_vendor_and_empty_text_extracts_nothing():
+    assert RuleExtractor().extract("INVOICE\nTotal: $10.00\n")["vendor"].value is None
+    empty = RuleExtractor().extract("")
+    assert all(not f.present and f.confidence == 0.0 for f in empty.values())

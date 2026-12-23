@@ -21,3 +21,6 @@
 | `test_auto_precision_is_none_when_nothing_routes_auto` | When every document goes to review, auto precision is `None` (not 0%) and nothing escapes |
 | `test_cli_run_reads_stdin_and_reports_redactions` | `run -` reads stdin and prints the route, fields and redaction counts as JSON |
 | `test_cli_eval_sweep_prints_one_row_per_threshold` | `eval --sweep` prints the Markdown trade-off table with one row per threshold |
+| `test_unlabelled_fields_fall_back_with_lower_confidence` | Without labels, the extractor falls back to an `INV-` number, a bare date, the first line as vendor and the largest dollar amount, each at a confidence below the default threshold |
+| `test_labelled_date_formats_normalise_to_iso` | Each supported date format after `Invoice Date:` becomes an ISO date at 0.9 |
+| `test_header_line_is_never_taken_as_vendor_and_empty_text_extracts_nothing` | An "INVOICE" header is not a vendor, and empty text yields no fields at 0.0 |
