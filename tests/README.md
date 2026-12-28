@@ -19,6 +19,7 @@
 | `test_card_is_redacted_next_to_other_digits` | A card is still caught when an expiry date, a reference or a second card sits beside it, and the spacing around it is kept |
 | `test_card_match_does_not_start_inside_an_unbroken_digit_run` | A 20-digit reference is kept even if its last 16 digits would pass as a card |
 | `test_auto_precision_is_none_when_nothing_routes_auto` | When every document goes to review, auto precision is `None` (not 0%) and nothing escapes |
+| `test_plugged_in_extractor_confident_but_wrong_counts_as_escaped` | An extractor plugged in through the `Extractor` protocol is scored the same way: a wrong vendor at 0.95 confidence routes `auto` and counts as an escaped error, and low-confidence reasons are grouped by field without the score |
 | `test_cli_run_reads_stdin_and_reports_redactions` | `run -` reads stdin and prints the route, fields and redaction counts as JSON |
 | `test_cli_eval_sweep_prints_one_row_per_threshold` | `eval --sweep` prints the Markdown trade-off table with one row per threshold |
 | `test_unlabelled_fields_fall_back_with_lower_confidence` | Without labels, the extractor falls back to an `INV-` number, a bare date, the first line as vendor and the largest dollar amount, each at a confidence below the default threshold |

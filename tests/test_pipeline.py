@@ -139,6 +139,39 @@ def test_auto_precision_is_none_when_nothing_routes_auto():
     assert report.escaped_errors == 0
 
 
+def test_plugged_in_extractor_confident_but_wrong_counts_as_escaped():
+    # Any extractor behind the protocol gets the same evals. A wrong value at
+    # high confidence still routes auto, so it must show up as an escaped
+    # error, and review reasons are grouped by field without the score.
+    from agentic_idp_hitl.extract import FIELDS, Field
+
+    good = {"invoice_number": "S-1", "invoice_date": "2026-10-01", "vendor": "Acme", "total": "5.00"}
+
+    class Stub:
+        name = "stub"
+
+        def extract(self, text):
+            doc = text.split()[-1]
+            vals = dict(good)
+            conf = {f: 0.95 for f in FIELDS}
+            if doc == "wrong":
+                vals["vendor"] = "Acme Holdings"
+            if doc in ("unsure-a", "unsure-b"):
+                conf["total"] = 0.6 if doc == "unsure-a" else 0.7
+            return {f: Field(vals[f], conf[f]) for f in FIELDS}
+
+    data = [{"id": d, "text": f"Doc: {d}\n", "labels": good} for d in ("right", "wrong", "unsure-a", "unsure-b")]
+    report, results = evaluate(data, extractor=Stub(), threshold=0.8, today=TODAY)
+
+    assert [r.decision.route for r in results] == ["auto", "auto", "review", "review"]
+    assert report.stp_rate == 0.5
+    assert report.auto_precision == 0.5
+    assert report.escaped_errors == 1
+    assert report.field_accuracy["vendor"] == 0.75
+    assert report.doc_accuracy == 0.75
+    assert report.review_reasons == {"low_confidence:total": 2}
+
+
 def test_cli_run_reads_stdin_and_reports_redactions(monkeypatch, capsys):
     import io
     import json
