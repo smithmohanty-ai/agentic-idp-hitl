@@ -172,6 +172,34 @@ def test_plugged_in_extractor_confident_but_wrong_counts_as_escaped():
     assert report.review_reasons == {"low_confidence:total": 2}
 
 
+@pytest.mark.parametrize(
+    "field_name, value, reason",
+    [
+        ("invoice_date", "12/01/2026", "invoice_date:unparseable"),
+        ("invoice_date", "next Tuesday", "invoice_date:unparseable"),
+        ("total", "$1,000.00", "total:unparseable"),
+        ("total", "nan", "total:unparseable"),
+    ],
+)
+def test_unparseable_value_from_plugged_in_extractor_forces_review(field_name, value, reason):
+    # A model-backed extractor can return a value in the wrong shape at high
+    # confidence. The pipeline must send it to review with a reason, not raise.
+    from agentic_idp_hitl.extract import FIELDS, Field
+
+    vals = {"invoice_number": "S-1", "invoice_date": "2026-10-01", "vendor": "Acme", "total": "5.00"}
+    vals[field_name] = value
+
+    class Stub:
+        name = "stub"
+
+        def extract(self, text):
+            return {f: Field(vals[f], 0.95) for f in FIELDS}
+
+    res = Pipeline(Stub(), today=TODAY).process("Doc: malformed\n")
+    assert res.decision.route == "review"
+    assert reason in res.decision.reasons
+
+
 def test_cli_run_reads_stdin_and_reports_redactions(monkeypatch, capsys):
     import io
     import json
